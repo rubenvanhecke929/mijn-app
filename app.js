@@ -1,12 +1,12 @@
 const kaarten = JSON.parse(localStorage.getItem("kaarten")) ?? [
-  { label: "📚 Studeren (u)", waarde: 3, doel: 6, kleur: "#8b9cf9" },
-  { label: "🍽️ Calorieën", waarde: 1450, doel: 2200, kleur: "#f5ad66" },
-  { label: "💪 Eiwitten (g)", waarde: 85, doel: 140, kleur: "#e88bd0" },
-  { label: "😴 Slaap (u)", waarde: 8.25, doel: 8, kleur: "#b59cf9" }
+  { label: "📚 Studeren (u)", waarde: 0, doel: 6, kleur: "#8b9cf9" },
+  { label: "🍽️ Calorieën", waarde: 0, doel: 2200, kleur: "#f5ad66" },
+  { label: "💪 Eiwitten (g)", waarde: 0, doel: 140, kleur: "#e88bd0" },
+  { label: "😴 Slaap (u)", waarde: 0, doel: 8, kleur: "#b59cf9" }
 ];
 const taken = JSON.parse(localStorage.getItem("taken")) ?? [
-  { naam: "Creatine nemen", klaar: true },
-  { naam: "3 uur studeren", klaar: true },
+  { naam: "Creatine nemen", klaar: false },
+  { naam: "3 uur studeren", klaar: false },
   { naam: "Gymtraining", klaar: false },
   { naam: "6 uur studeren", klaar: false }
 ];
@@ -45,7 +45,7 @@ function maakInvoer(ouder, tekst, object, sleutel, type) {
   input.setAttribute("type", type);
   input.setAttribute("step", "any");
   input.value = object[sleutel];
-  input.addEventListener("change", () => {
+  input.addEventListener("input", () => {
     object[sleutel] = type === "number" ? Number(input.value) : input.value;
     bewaar();
   });
@@ -154,21 +154,22 @@ function toonInvoer() {
 }
 
 function toonStats() {
-  const vak = document.getElementById("grafieken");
-  vak.innerHTML = "";
-  kaarten.forEach(k => {
-    const procent = Math.round(k.waarde / k.doel * 100) || 0;
-    const kaart = maakKaart(`${k.label}: ${procent}%`);
-    kaart.insertAdjacentHTML("beforeend", balk(procent, k.kleur));
-    vak.appendChild(kaart);
-  });
-  const klaar = taken.filter(t => t.klaar).length;
-  vak.appendChild(maakKaart(`✅ Taken klaar: ${klaar} van ${taken.length}`));
-  const trainingen = Object.values(gym).flat();
-  const tel = soort => trainingen.filter(t => t === soort).length;
-  vak.appendChild(maakKaart(`🏋️ Push: ${tel("Push")}, Pull: ${tel("Pull")}, Legs: ${tel("Legs")}`));
+  document.getElementById("grafieken").innerHTML = "";
+  const vandaag = datumTekst(new Date());
+  // waarde van een kaart (studie, calorieën, eiwitten, slaap) op een dag
+  const kaartOp = i => datum => datum === vandaag ? kaarten[i].waarde : historiek[datum]?.waarden[i] ?? 0;
+
+  toonWeek("😴 Slaap (u)", kaartOp(3), "#b59cf9");
+  toonWeek("🏃 Lopen (km)", datum => runs.filter(r => r.datum === datum).reduce((som, r) => som + r.km, 0), "#6bc9a3");
+  toonWeek("🏋️ Fitness", datum => (gym[datum] ?? []).length, "#f5ad66",
+    datum => (gym[datum] ?? []).map(soort => soort === "Legs" ? "Lg" : soort === "Push" ? "Ps" : "Pl").join(" ") || "-");
+  toonWeek("👣 Stappen", datum => stappen[datum] ?? 0, "#8b9cf9");
+  toonWeek("📚 Studeren (u)", kaartOp(0), "#60a5fa");
+  toonWeek("🍽️ Calorieën", kaartOp(1), "#fbbf24");
+  toonWeek("💪 Eiwitten (g)", kaartOp(2), "#e88bd0");
+  toonWeek("✅ Taken klaar", datum => datum === vandaag
+    ? taken.filter(t => t.klaar).length : historiek[datum]?.klaar ?? 0, "#22c55e");
   toonLoopStats();
-  toonWeek("Stappen per dag", datum => stappen[datum] ?? 0, "#8b9cf9");
 }
 
 function toonLoopStats() {
@@ -194,19 +195,25 @@ function datumTekst(datum) {
   return datum.toLocaleDateString("sv-SE"); // jjjj-mm-dd
 }
 
-function toonWeek(titel, waardeVan, kleur) {
+function toonWeek(titel, waardeVan, kleur, tekstVan) {
   const dagen = [6, 5, 4, 3, 2, 1, 0].map(terug => {
     const d = new Date();
     d.setDate(d.getDate() - terug);
-    return datumTekst(d);
+    return d;
   });
-  const hoogste = Math.max(...dagen.map(waardeVan), 1);
-  const kaart = maakKaart(`${titel} (laatste 7 dagen)`);
-  dagen.forEach(datum => {
+  const hoogste = Math.max(...dagen.map(d => waardeVan(datumTekst(d))), 1);
+  const kolommen = dagen.map(d => {
+    const datum = datumTekst(d);
     const waarde = waardeVan(datum);
-    kaart.insertAdjacentHTML("beforeend",
-      `<label>${datum.slice(5)}: ${Math.round(waarde * 10) / 10}</label>` + balk(waarde / hoogste * 100, kleur));
-  });
+    const tekst = tekstVan ? tekstVan(datum) : Math.round(waarde * 10) / 10;
+    return `<div class="kolom">
+      <span>${tekst}</span>
+      <div class="staafvak"><div style="height:${waarde / hoogste * 100}%; background:${kleur}"></div></div>
+      <span>${d.toLocaleDateString("nl-BE", { weekday: "short" })}</span>
+    </div>`;
+  }).join("");
+  const kaart = maakKaart(titel);
+  kaart.insertAdjacentHTML("beforeend", `<div class="grafiek">${kolommen}</div>`);
   document.getElementById("grafieken").appendChild(kaart);
 }
 
@@ -232,6 +239,28 @@ function toonStappen() {
   const kaart = maakKaart("👣 Stappen vandaag");
   kaart.insertAdjacentHTML("beforeend", `<div class="waarde">${stappen[datumTekst(new Date())] ?? 0}</div>`);
   vak.appendChild(kaart);
+}
+
+const historiek = JSON.parse(localStorage.getItem("historiek")) ?? {};
+
+// Nieuwe dag? Bewaar de vorige dag en zet alles terug op 0
+function controleerDag() {
+  const vandaag = datumTekst(new Date());
+  const vorige = localStorage.getItem("laatsteDag");
+  if (vorige === vandaag) return;
+  if (vorige) {
+    historiek[vorige] = {
+      waarden: kaarten.map(k => k.waarde),
+      klaar: taken.filter(t => t.klaar).length
+    };
+    kaarten.forEach(k => k.waarde = 0);
+    taken.forEach(t => t.klaar = false);
+    dag.value = vandaag;
+    stapDag.value = vandaag;
+    localStorage.setItem("historiek", JSON.stringify(historiek));
+    bewaar();
+  }
+  localStorage.setItem("laatsteDag", vandaag);
 }
 
 function toonAlles() {
@@ -319,4 +348,11 @@ let groet = "Goedenavond";
 if (uur < 12) groet = "Goedemorgen";
 else if (uur < 18) groet = "Goedemiddag";
 document.getElementById("groet").innerText = `${groet} 👋`;
+controleerDag();
 openTab("home");
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  controleerDag();
+  toonAlles();
+});
