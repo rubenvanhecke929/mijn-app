@@ -1,0 +1,54 @@
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+  margin: 0 auto; max-width: 1200px;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+           max(2rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  background: #17181d; color: #f4f4f6; font-family: system-ui, sans-serif;
+}
+header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2.2rem); }
+h2 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+.sub { color: #a9acb8; }
+.raster { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin-bottom: 0.75rem; }
+.onder { display: grid; gap: 0.75rem; align-items: start; }
+.kaart { background: #252730; border-radius: 12px; padding: 1rem; min-width: 0; }
+.label { color: #d3d5dd; }
+.waarde { font-size: 1.35rem; font-weight: 700; margin-top: 0.5rem; }
+.balk { height: 6px; background: #414553; border-radius: 3px; margin-top: 1rem; overflow: hidden; }
+.balk div { height: 100%; }
+label { display: block; margin-top: 0.5rem; font-size: 0.85rem; color: #a9acb8; }
+input {
+  width: 100%; min-width: 0; padding: 0.5rem; font: inherit; font-size: 16px;
+  background: #17181d; color: inherit; border: 1px solid #414553; border-radius: 8px;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.actie { background: #3a3d4a; border-radius: 8px; padding: 0.5rem 0.9rem; }
+ul { list-style: none; margin: 0; padding: 0; }
+li, .rij { display: flex; align-items: center; gap: 0.5rem; }
+li { min-height: 44px; }
+.rij { margin-top: 0.75rem; }
+.taak { flex: 1; display: flex; align-items: center; gap: 0.6rem; padding: 0; text-align: left; }
+.bol { flex: none; width: 18px; height: 18px; border-radius: 50%; background: #d0d0d4; font-size: 12px; line-height: 18px; text-align: center; }
+.klaar .bol { background: #0fb24a; }
+@media (min-width: 800px) {
+  .raster { grid-template-columns: repeat(4, 1fr); }
+  .onder { grid-template-columns: 3fr 2fr; }
+}
+
+body { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+main > .kaart, #grafieken .kaart { margin-bottom: 0.75rem; }
+.rij { flex-wrap: wrap; }
+.rij input { flex: 1 1 90px; width: auto; }
+li > span { flex: 1; }
+nav {
+  position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #17181d;
+  border-top: 1px solid #3a3d4a; padding-bottom: env(safe-area-inset-bottom);
+}
+nav button { flex: 1; padding: 1rem 0; color: #a9acb8; }
+nav button.actief { color: #8b9cf9; }
+svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.keuze { display: flex; align-items: center; gap: 0.4rem; margin: 0; padding: 0.5rem; font-size: 1rem; color: inherit; }
+.rij .keuze input { flex: none; width: 22px; height: 22px; }
+#laatsteLoop, #stappenHome { margin-bottom: 0.75rem; }
+#fitnessHome { margin-bottom: 0.75rem; }
